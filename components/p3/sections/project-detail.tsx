@@ -72,7 +72,7 @@ export function ProjectDetail({ project, variant }: { project: Project; variant:
         </div>
       )}
 
-      <div className={cn(isSide ? 'p-6' : 'border-l-4 border-primary bg-muted/90 p-5')}>
+      <div className={cn(isSide ? 'p-6' : undefined)}>
         <div className="clip-card relative aspect-video overflow-hidden border-2 border-primary/40">
           <Image
             src={project.image}
@@ -87,21 +87,30 @@ export function ProjectDetail({ project, variant }: { project: Project; variant:
           <h3 className="mt-5 font-display text-3xl leading-[0.95] text-balance uppercase">{project.title}</h3>
         )}
 
-        <dl className="mt-4 grid grid-cols-2 gap-4 border-y border-primary/30 py-3">
-          <div>
-            <dt className="text-xs font-bold tracking-widest text-primary">ROLE</dt>
-            <dd className="mt-1 text-sm font-semibold">{project.role}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold tracking-widest text-primary">YEAR</dt>
-            <dd className="mt-1 text-sm font-semibold">{project.year}</dd>
-          </div>
-        </dl>
+        {isSide && (
+          <dl className="mt-5 grid grid-cols-2 gap-4">
+            <div>
+              <dt className="text-xs font-bold tracking-widest text-primary">ROLE</dt>
+              <dd className="mt-1 text-sm font-semibold">{project.role}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-bold tracking-widest text-primary">YEAR</dt>
+              <dd className="mt-1 text-sm font-semibold">{project.year}</dd>
+            </div>
+          </dl>
+        )}
 
-        <p className="mt-4 leading-relaxed text-pretty text-foreground/85">{project.description}</p>
+        <p
+          className={cn(
+            'mt-4 leading-relaxed text-pretty text-foreground/85',
+            !isSide && 'line-clamp-4',
+          )}
+        >
+          {project.description}
+        </p>
 
         {project.impact && (
-          <p className="mt-4 flex gap-3 border-l-2 border-accent bg-background/50 px-3 py-2 text-sm leading-relaxed">
+          <p className="mt-4 flex gap-3 text-sm leading-relaxed">
             <TrendingUp className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
             <span>
               <span className="font-bold tracking-wider text-accent">IMPACT · </span>
@@ -110,8 +119,10 @@ export function ProjectDetail({ project, variant }: { project: Project; variant:
           </p>
         )}
 
-        <h4 className="mt-5 text-xs font-bold tracking-[0.3em] text-primary">FULL STACK</h4>
-        <div className="mt-2 flex flex-wrap gap-2">
+        {isSide && (
+          <h4 className="mt-5 text-xs font-bold tracking-[0.3em] text-primary">FULL STACK</h4>
+        )}
+        <div className={cn('flex flex-wrap gap-2', isSide ? 'mt-2' : 'mt-4')}>
           {project.stack.map((tech) => (
             <TechTag key={tech}>{tech}</TechTag>
           ))}
