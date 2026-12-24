@@ -1,16 +1,20 @@
 export type Track = {
   title: string
   tag: string
-  src: string
+  // YouTube video ID of the official upload (ATLUS GAME MUSIC music video /
+  // ATLUS Sound Team - Topic auto-generated audio). The player streams via
+  // the YouTube IFrame API, so no audio files are hosted in this repo.
+  videoId: string
 }
 
-// Paste your real audio paths here. Drop .mp3 files into /public/audio/
-// and point each `src` at them, e.g. '/audio/its-going-down-now.mp3'.
-// Missing files are handled gracefully: the player shows "NO SIGNAL" instead of crashing.
 export const soundtrack: Track[] = [
-  { title: "It's Going Down Now", tag: 'BATTLE', src: '/audio/track-01.mp3' },
-  { title: 'Color Your Night', tag: 'NIGHT', src: '/audio/track-02.mp3' },
-  { title: 'Full Moon Full Life', tag: 'OPENING', src: '/audio/track-03.mp3' },
-  { title: 'Mass Destruction -Reload-', tag: 'BATTLE', src: '/audio/track-04.mp3' },
-  { title: 'Aria of the Soul', tag: 'VELVET', src: '/audio/track-05.mp3' },
+  { title: "It's Going Down Now", tag: 'BATTLE', videoId: 'cqwcH_WIP-8' },
+  { title: 'Color Your Night', tag: 'NIGHT', videoId: 'j9Sn1nFGQQ8' },
+  { title: 'Full Moon Full Life', tag: 'OPENING', videoId: 'hWhgrA2dhrk' },
+  { title: 'Mass Destruction -Reload-', tag: 'BATTLE', videoId: 'Q6q6pDC6Mas' },
+  // 「全ての人の魂の詩」(Aria of the Soul) — Haruko Komiya - Topic
+  { title: 'Aria of the Soul', tag: 'VELVET', videoId: 'duy-ud14aeg' },
 ]
+
+export const youtubeUrl = (videoId: string) =>
+  `https://www.youtube.com/watch?v=${videoId}`

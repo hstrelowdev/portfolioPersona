@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  ExternalLink,
   ListMusic,
   Minus,
   Music,
@@ -14,9 +15,80 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { soundtrack } from '@/lib/soundtrack'
+import { soundtrack, youtubeUrl } from '@/lib/soundtrack'
 
 type View = 'full' | 'mini'
+
+// --- Minimal YouTube IFrame API surface (no @types/youtube in this repo) ---
+interface YTPlayer {
+  cueVideoById: (videoId: string) => void
+  loadVideoById: (videoId: string) => void
+  playVideo: () => void
+  pauseVideo: () => void
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void
+  setVolume: (volume: number) => void
+  mute: () => void
+  unMute: () => void
+  getCurrentTime: () => number
+  getDuration: () => number
+  getPlayerState: () => number
+  destroy: () => void
+}
+
+interface YTNamespace {
+  Player: new (
+    elementId: string,
+    options: {
+      width?: string | number
+      height?: string | number
+      playerVars?: Record<string, string | number>
+      events?: {
+        onReady?: (e: { target: YTPlayer }) => void
+        onStateChange?: (e: { target: YTPlayer; data: number }) => void
+        onError?: (e: { target: YTPlayer; data: number }) => void
+        onAutoplayBlocked?: (e: { target: YTPlayer }) => void
+      }
+    },
+  ) => YTPlayer
+}
+
+declare global {
+  interface Window {
+    YT?: YTNamespace
+    onYouTubeIframeAPIReady?: () => void
+  }
+}
+
+const YT_PLAYER_ELEMENT_ID = 'p3-yt-player'
+const YT_ENDED = 0
+const YT_PLAYING = 1
+const YT_PAUSED = 2
+
+let ytApiPromise: Promise<YTNamespace> | null = null
+
+function loadYouTubeApi(): Promise<YTNamespace> {
+  if (typeof window === 'undefined') return Promise.reject(new Error('No window'))
+  if (window.YT?.Player) return Promise.resolve(window.YT)
+  if (ytApiPromise) return ytApiPromise
+
+  ytApiPromise = new Promise<YTNamespace>((resolve, reject) => {
+    const previous = window.onYouTubeIframeAPIReady
+    window.onYouTubeIframeAPIReady = () => {
+      previous?.()
+      if (window.YT?.Player) resolve(window.YT)
+      else reject(new Error('YouTube API unavailable'))
+    }
+    const script = document.createElement('script')
+    script.src = 'https://www.youtube.com/iframe_api'
+    script.async = true
+    script.onerror = () => {
+      ytApiPromise = null
+      reject(new Error('YouTube API failed to load'))
+    }
+    document.head.appendChild(script)
+  })
+  return ytApiPromise
+}
 
 const EQ_BARS = [
   { dur: '0.62s', delay: '0s' },
@@ -77,12 +149,15 @@ function IconButton({
 }
 
 export function SoundtrackPlayer() {
-  const audioRef = useRef<HTMLAudioElement>(null)
-  const autoplayRef = useRef(false)
+  const playerRef = useRef<YTPlayer | null>(null)
+  const creatingRef = useRef(false)
+  const pendingRef = useRef<{ index: number; play: boolean } | null>(null)
   const [index, setIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [playerReady, setPlayerReady] = useState(false)
   const [missing, setMissing] = useState<number[]>([])
   const [blocked, setBlocked] = useState(false)
+  const [ytFailed, setYtFailed] = useState(false)
   const [shuffle, setShuffle] = useState(false)
   const [volume, setVolume] = useState(0.7)
   const [muted, setMuted] = useState(false)
@@ -93,9 +168,140 @@ export function SoundtrackPlayer() {
   const playRef = useRef<HTMLButtonElement>(null)
   const viewChangedByUser = useRef(false)
 
+  // Live refs for callbacks registered once with the YouTube player.
+  const indexRef = useRef(index)
+  indexRef.current = index
+  const shuffleRef = useRef(shuffle)
+  shuffleRef.current = shuffle
+  const isPlayingRef = useRef(isPlaying)
+  isPlayingRef.current = isPlaying
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
+
+  const track = soundtrack[index]
+  const isMissing = missing.includes(index)
+
+  const applyVolume = useCallback((player: YTPlayer) => {
+    player.setVolume(Math.round(volumeRef.current * 100))
+    if (mutedRef.current) player.mute()
+    else player.unMute()
+  }, [])
+
+  const ensurePlayer = useCallback(async () => {
+    if (playerRef.current || creatingRef.current) return
+    creatingRef.current = true
+    try {
+      const YT = await loadYouTubeApi()
+      if (playerRef.current || !document.getElementById(YT_PLAYER_ELEMENT_ID)) return
+      new YT.Player(YT_PLAYER_ELEMENT_ID, {
+        width: '100%',
+        height: 200,
+        playerVars: {
+          controls: 0,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (e) => {
+            playerRef.current = e.target
+            setPlayerReady(true)
+            setYtFailed(false)
+            applyVolume(e.target)
+            const pending = pendingRef.current
+            pendingRef.current = null
+            const targetIndex = pending?.index ?? indexRef.current
+            if (pending?.play) e.target.loadVideoById(soundtrack[targetIndex].videoId)
+            else e.target.cueVideoById(soundtrack[targetIndex].videoId)
+          },
+          onStateChange: (e) => {
+            if (e.data === YT_PLAYING) {
+              setIsPlaying(true)
+              setBlocked(false)
+            } else if (e.data === YT_PAUSED) {
+              setIsPlaying(false)
+            } else if (e.data === YT_ENDED) {
+              setIsPlaying(false)
+              goToRef.current(pickNextRef.current(1), true)
+            }
+          },
+          onError: () => {
+            setIsPlaying(false)
+            const i = indexRef.current
+            setMissing((m) => (m.includes(i) ? m : [...m, i]))
+          },
+          onAutoplayBlocked: () => {
+            setBlocked(true)
+            setIsPlaying(false)
+          },
+        },
+      })
+    } catch {
+      setYtFailed(true)
+    } finally {
+      creatingRef.current = false
+    }
+  }, [applyVolume])
+
+  const pickNext = useCallback(
+    (dir: 1 | -1) => {
+      const total = soundtrack.length
+      if (shuffleRef.current && total > 1) {
+        let next = indexRef.current
+        while (next === indexRef.current) next = Math.floor(Math.random() * total)
+        return next
+      }
+      return (indexRef.current + dir + total) % total
+    },
+    [],
+  )
+
+  const goTo = useCallback(
+    (next: number, play: boolean) => {
+      setProgress(0)
+      const player = playerRef.current
+      if (next === indexRef.current) {
+        if (play) {
+          setMissing((m) => m.filter((i) => i !== next))
+          if (player) {
+            player.seekTo(0, true)
+            player.playVideo()
+          } else {
+            pendingRef.current = { index: next, play: true }
+            void ensurePlayer()
+          }
+        }
+        return
+      }
+      pendingRef.current = { index: next, play }
+      indexRef.current = next
+      setIndex(next)
+      if (player) {
+        if (play) player.loadVideoById(soundtrack[next].videoId)
+        else player.cueVideoById(soundtrack[next].videoId)
+      } else if (play) {
+        void ensurePlayer()
+      }
+    },
+    [ensurePlayer],
+  )
+
+  const pickNextRef = useRef(pickNext)
+  pickNextRef.current = pickNext
+  const goToRef = useRef(goTo)
+  goToRef.current = goTo
+
   const changeView = (next: View) => {
     viewChangedByUser.current = true
-    if (next === 'mini') setListOpen(false)
+    if (next === 'mini') {
+      setListOpen(false)
+      // The embedded player needs a visible viewport (>= 200x200), so the
+      // mini view cannot keep it playing off-screen: pause instead.
+      if (isPlayingRef.current) playerRef.current?.pauseVideo()
+    }
     setView(next)
   }
 
@@ -104,122 +310,96 @@ export function SoundtrackPlayer() {
     ;(view === 'full' ? playRef : miniRef).current?.focus()
   }, [view])
 
-  const track = soundtrack[index]
-  const isMissing = missing.includes(index)
+  // Create the YouTube player lazily the first time the full view opens,
+  // while the video area is actually visible.
+  useEffect(() => {
+    if (view === 'full') void ensurePlayer()
+  }, [view, ensurePlayer])
 
   useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.volume = volume
-    audio.muted = muted
-  }, [volume, muted])
+    const player = playerRef.current
+    if (!player || !playerReady) return
+    applyVolume(player)
+  }, [volume, muted, playerReady, applyVolume])
 
-  const attemptPlay = useCallback(async () => {
-    const audio = audioRef.current
-    if (!audio) return
-    try {
-      await audio.play()
-      setBlocked(false)
-    } catch (err) {
-      setIsPlaying(false)
-      if (err instanceof DOMException && err.name === 'NotAllowedError') setBlocked(true)
-      // Missing/unsupported files are reported through the element's error event.
+  // Progress polling (YouTube has no timeupdate event).
+  useEffect(() => {
+    if (!isPlaying || !playerReady) return
+    const id = window.setInterval(() => {
+      const player = playerRef.current
+      if (!player) return
+      const duration = player.getDuration()
+      setProgress(duration ? player.getCurrentTime() / duration : 0)
+    }, 250)
+    return () => window.clearInterval(id)
+  }, [isPlaying, playerReady])
+
+  useEffect(() => {
+    return () => {
+      try {
+        playerRef.current?.destroy()
+      } catch {
+        // Player may already be gone on unmount.
+      }
+      playerRef.current = null
     }
   }, [])
 
-  useEffect(() => {
-    if (!autoplayRef.current) return
-    autoplayRef.current = false
-    void attemptPlay()
-  }, [index, attemptPlay])
-
-  const goTo = useCallback(
-    (next: number, play: boolean) => {
-      setProgress(0)
-      if (next === index) {
-        const audio = audioRef.current
-        if (audio) audio.currentTime = 0
-        if (play) {
-          setMissing((m) => m.filter((i) => i !== next))
-          void attemptPlay()
-        }
-        return
-      }
-      autoplayRef.current = play
-      setIndex(next)
-    },
-    [index, attemptPlay],
-  )
-
-  const pickNext = useCallback(
-    (dir: 1 | -1) => {
-      const total = soundtrack.length
-      if (shuffle && total > 1) {
-        let next = index
-        while (next === index) next = Math.floor(Math.random() * total)
-        return next
-      }
-      return (index + dir + total) % total
-    },
-    [index, shuffle],
-  )
-
   const togglePlay = () => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (isPlaying) {
-      audio.pause()
+    const player = playerRef.current
+    if (isPlaying && player) {
+      player.pauseVideo()
+      return
+    }
+    if (!player) {
+      pendingRef.current = { index, play: true }
+      setProgress(0)
+      void ensurePlayer()
       return
     }
     if (isMissing) {
       setMissing((m) => m.filter((i) => i !== index))
-      audio.load()
+      player.loadVideoById(track.videoId)
+      return
     }
-    void attemptPlay()
+    player.playVideo()
   }
 
   const handlePrev = () => {
-    const audio = audioRef.current
-    if (audio && audio.currentTime > 3) {
-      audio.currentTime = 0
+    const player = playerRef.current
+    if (player && player.getCurrentTime() > 3) {
+      player.seekTo(0, true)
       return
     }
     goTo(pickNext(-1), isPlaying)
   }
 
-  const handleError = (e: SyntheticEvent<HTMLAudioElement>) => {
-    if (!e.currentTarget.error) return
-    setIsPlaying(false)
-    setMissing((m) => (m.includes(index) ? m : [...m, index]))
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const player = playerRef.current
+    if (!player || !playerReady) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (!rect.width) return
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+    const duration = player.getDuration()
+    if (duration) player.seekTo(ratio * duration, true)
+    setProgress(ratio)
   }
 
-  const status = isMissing
-    ? 'NO SIGNAL · ADD FILE TO /audio'
-    : isPlaying
-      ? 'NOW PLAYING'
-      : blocked
-        ? 'TAP PLAY TO START'
-        : 'PAUSED · PRESS PLAY'
+  const status = ytFailed
+    ? 'YOUTUBE BLOCKED · OPEN ON YOUTUBE'
+    : isMissing
+      ? 'UNAVAILABLE · OPEN ON YOUTUBE'
+      : isPlaying
+        ? 'NOW PLAYING'
+        : blocked
+          ? 'TAP PLAY TO START'
+          : 'PAUSED · PRESS PLAY'
 
   const fullClass = view === 'full' ? 'flex' : 'hidden'
   const miniClass = view === 'mini' ? 'flex' : 'hidden'
 
   return (
     <aside aria-label="Soundtrack player" className="fixed right-3 bottom-3 z-30 sm:right-5 sm:bottom-5">
-      <audio
-        ref={audioRef}
-        src={track.src}
-        preload="none"
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => goTo(pickNext(1), true)}
-        onError={handleError}
-        onTimeUpdate={(e) => {
-          const { currentTime, duration } = e.currentTarget
-          setProgress(duration ? currentTime / duration : 0)
-        }}
-      />
-
       <button
         ref={miniRef}
         type="button"
@@ -250,7 +430,7 @@ export function SoundtrackPlayer() {
                 {soundtrack.map((t, i) => {
                   const current = i === index
                   return (
-                    <li key={t.src}>
+                    <li key={t.videoId}>
                       <button
                         type="button"
                         onClick={() => goTo(i, true)}
@@ -266,7 +446,7 @@ export function SoundtrackPlayer() {
                             missing.includes(i) ? 'text-accent' : current ? 'text-primary-foreground' : 'text-muted-foreground'
                           }`}
                         >
-                          {missing.includes(i) ? 'NO FILE' : t.tag}
+                          {missing.includes(i) ? 'NO VIDEO' : t.tag}
                         </span>
                       </button>
                     </li>
@@ -279,6 +459,26 @@ export function SoundtrackPlayer() {
 
         <div className="clip-walkman w-full bg-primary p-0.5 shadow-[0_0_32px_-8px_var(--primary)]">
           <div className="clip-walkman p3-glass flex flex-col gap-3 px-5 py-3.5">
+            {/* YouTube viewport (minimum 200px tall per YouTube embed rules),
+                full-bleed inside the walkman card. */}
+            <div className="relative -mx-5 -mt-3.5 mb-1 h-[200px] overflow-hidden bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`}
+                alt=""
+                aria-hidden
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+                  playerReady ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+              {!playerReady && (
+                <span className="absolute bottom-2 left-3 bg-black/70 px-2 py-0.5 text-[10px] font-bold tracking-[0.25em] text-primary">
+                  OFFICIAL VIDEO · YOUTUBE
+                </span>
+              )}
+              <div id={YT_PLAYER_ELEMENT_ID} className="absolute inset-0 [&>iframe]:block" />
+            </div>
+
             <div className="flex items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em] text-primary">
                 <span className="clip-triangle h-2.5 w-2 bg-accent" aria-hidden />
@@ -288,11 +488,21 @@ export function SoundtrackPlayer() {
                 <span className="font-display text-sm text-muted-foreground">
                   <span className="text-foreground">{pad(index + 1)}</span>/{pad(soundtrack.length)}
                 </span>
+                <a
+                  href={youtubeUrl(track.videoId)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Watch "${track.title}" on YouTube`}
+                  title="Watch on YouTube"
+                  className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </a>
                 <button
                   type="button"
                   onClick={() => changeView('mini')}
                   aria-label="Minimize soundtrack player"
-                  className="grid size-6 place-items-center text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+                  className="grid size-6 place-items-center text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <Minus className="size-4" aria-hidden />
                 </button>
@@ -305,7 +515,7 @@ export function SoundtrackPlayer() {
                 <p className="truncate font-display text-xl leading-tight tracking-wide uppercase">{track.title}</p>
                 <p
                   className={`truncate text-[11px] font-bold tracking-[0.2em] ${
-                    isMissing ? 'text-accent' : isPlaying ? 'text-primary' : 'text-muted-foreground'
+                    isMissing || ytFailed ? 'text-accent' : isPlaying ? 'text-primary' : 'text-muted-foreground'
                   }`}
                 >
                   {status}
@@ -313,7 +523,25 @@ export function SoundtrackPlayer() {
               </div>
             </div>
 
-            <div className="h-1 -skew-x-[30deg] bg-foreground/10" aria-hidden>
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Seek"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress * 100)}
+              title="Seek"
+              onClick={handleSeek}
+              onKeyDown={(e) => {
+                const player = playerRef.current
+                if (!player || !playerReady) return
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+                e.preventDefault()
+                const delta = e.key === 'ArrowRight' ? 5 : -5
+                player.seekTo(Math.max(0, player.getCurrentTime() + delta), true)
+              }}
+              className="h-1 -skew-x-[30deg] cursor-pointer bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            >
               <div
                 className="h-full origin-left bg-primary transition-transform duration-200"
                 style={{ transform: `scaleX(${progress})` }}
@@ -334,7 +562,7 @@ export function SoundtrackPlayer() {
                   onClick={togglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                   className={`mx-1 grid h-9 w-12 -skew-x-12 place-items-center bg-foreground text-background transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                    !isPlaying && !isMissing ? 'shadow-[3px_3px_0_var(--accent)]' : ''
+                    !isPlaying && !isMissing && !ytFailed ? 'shadow-[3px_3px_0_var(--accent)]' : ''
                   }`}
                 >
                   <span className="skew-x-12">
