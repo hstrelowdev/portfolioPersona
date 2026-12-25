@@ -2,7 +2,8 @@
 
 import { motion, type Variants } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import { skillGroups, type Skill } from '@/lib/portfolio-data'
+import type { Skill } from '@/lib/portfolio-data'
+import { useLang, useLocalizedSkillGroups } from '@/lib/i18n'
 import { SectionHeader } from '../ui-bits'
 
 const MAX_LEVEL = 10
@@ -19,13 +20,14 @@ const segmentVariants: Variants = {
 }
 
 function SkillRow({ skill }: { skill: Skill }) {
+  const { t } = useLang()
   return (
     <li>
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{skill.name}</span>
         <span className="flex items-baseline gap-3" aria-hidden>
           <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-            {skill.years} {skill.years === 1 ? 'YR' : 'YRS'}
+            {skill.years} {skill.years === 1 ? t.profile.yr : t.profile.yrs}
           </span>
           <span className="font-display text-lg leading-none">
             <span className="mr-1 text-sm text-primary">LV</span>
@@ -39,7 +41,11 @@ function SkillRow({ skill }: { skill: Skill }) {
         aria-valuemin={1}
         aria-valuemax={MAX_LEVEL}
         aria-valuenow={skill.level}
-        aria-valuetext={`Level ${skill.level} of ${MAX_LEVEL}, ${skill.years} years of experience`}
+        aria-valuetext={t.skills.levelText
+          .replace('{level}', String(skill.level))
+          .replace('{max}', String(MAX_LEVEL))
+          .replace('{years}', String(skill.years))
+          .replace('{yearsWord}', t.profile.yearsWord)}
         variants={barVariants}
         initial="hidden"
         whileInView="show"
@@ -66,13 +72,13 @@ function SkillRow({ skill }: { skill: Skill }) {
 }
 
 export function SkillsSection() {
+  const { t } = useLang()
+  const skillGroups = useLocalizedSkillGroups()
   return (
     <section aria-labelledby="skills-title">
-      <SectionHeader id="skills-title" kicker="PERSONA" title="Parameters" watermark="STATS" />
+      <SectionHeader id="skills-title" kicker={t.skills.kicker} title={t.skills.title} watermark="STATS" />
 
-      <p className="-mt-6 mb-10 max-w-xl leading-relaxed text-pretty text-foreground/85">
-        Rank from LV 1 to LV 10, with years of hands-on experience next to each skill.
-      </p>
+      <p className="-mt-6 mb-10 max-w-xl leading-relaxed text-pretty text-foreground/85">{t.skills.intro}</p>
 
       <div className="grid gap-8 md:grid-cols-2">
         {skillGroups.map((group, gi) => (

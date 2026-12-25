@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ChevronRight, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { profile, projects } from '@/lib/portfolio-data'
+import { useLang, useLocalizedProfile, useLocalizedProjects } from '@/lib/i18n'
 import { GithubIcon, LinkedinIcon, SectionHeader, TechTag } from '../ui-bits'
 import { ProjectDetail, ProjectLinks } from './project-detail'
 
@@ -15,65 +15,56 @@ function AboutLabel({ children }: { children: React.ReactNode }) {
 }
 
 function AboutPanel() {
+  const { t } = useLang()
+  const profile = useLocalizedProfile()
   return (
     <div className="clip-card relative border-2 border-primary/40 bg-muted/90 backdrop-blur-sm">
       <div className="flex items-center justify-between bg-primary px-5 py-1.5 text-primary-foreground">
-        <span className="text-sm font-bold tracking-[0.3em]">ABOUT ME</span>
-        <span className="text-sm font-bold tracking-wider">CHILE</span>
+        <span className="text-sm font-bold tracking-[0.3em]">{t.about.title}</span>
+        <span className="text-sm font-bold tracking-wider">{t.about.location}</span>
       </div>
 
       <div className="flex flex-col gap-5 p-6">
         <div>
           <h3 className="font-display text-3xl leading-[0.95] uppercase">{profile.name.join(' ')}</h3>
           <p className="mt-1 text-sm font-semibold tracking-widest text-primary">
-            {profile.role.toUpperCase()} · CHILE
+            {profile.role.toUpperCase()} · {t.about.location}
           </p>
-          <p className="mt-3 leading-relaxed text-pretty text-foreground/85">
-            I build web products end to end — from pixel-tight React interfaces to Django services and AWS
-            infrastructure that keep running after midnight. I also mod Valheim in C# for fun, and I&apos;m always
-            learning something new.
-          </p>
+          <p className="mt-3 leading-relaxed text-pretty text-foreground/85">{t.about.bio}</p>
         </div>
 
         <div>
-          <AboutLabel>RIGHT NOW</AboutLabel>
+          <AboutLabel>{t.about.rightNow}</AboutLabel>
           <ul className="flex flex-col gap-2 border-l-2 border-accent pl-3 text-sm leading-relaxed text-foreground/85">
             <li>
-              Building{' '}
+              {t.about.now1Pre}
               <a
                 href="https://devteca-ten.vercel.app/"
                 target="_blank"
                 rel="noreferrer"
                 className="font-semibold text-primary underline decoration-accent underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Devteca
+                {t.about.now1Link}
               </a>
-              , a developer resource library (Next.js + PostgreSQL).
+              {t.about.now1Post}
             </li>
-            <li>
-              Shipping Bitácora, an internal requests app built spec-first with coding agents — OpenCode + SDD.
-            </li>
-            <li>
-              Private work: Factory Magic, a template factory for landing pages and websites. Mentioned here, not
-              linked.
-            </li>
+            <li>{t.about.now2}</li>
+            <li>{t.about.now3}</li>
           </ul>
         </div>
 
         <div>
-          <AboutLabel>AI WORKFLOW</AboutLabel>
+          <AboutLabel>{t.about.aiWorkflow}</AboutLabel>
           <div className="flex flex-wrap gap-2">
             {['OpenCode', 'Claude Code', 'Codex', 'DeepSeek', 'SDD'].map((tool) => (
               <TechTag key={tool}>{tool}</TechTag>
             ))}
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            specs → plan → tasks → implementation, always human-reviewed.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{t.about.workflowNote}</p>
         </div>
 
         <div>
-          <AboutLabel>STACK</AboutLabel>
+          <AboutLabel>{t.about.stack}</AboutLabel>
           <div className="flex flex-wrap gap-2">
             {[
               'TypeScript',
@@ -101,7 +92,7 @@ function AboutPanel() {
           >
             <span className="flex skew-x-12 items-center gap-2 font-display text-base tracking-wide">
               <Download className="size-4" aria-hidden />
-              DOWNLOAD CV
+              {t.about.downloadCv}
             </span>
           </a>
           <div className="flex flex-wrap gap-4 text-sm font-semibold">
@@ -131,6 +122,8 @@ function AboutPanel() {
 }
 
 export function MissionsSection() {
+  const { t } = useLang()
+  const projects = useLocalizedProjects()
   const [selectedId, setSelectedId] = useState(projects[0]?.id)
   const selected = projects.find((p) => p.id === selectedId) ?? projects[0]
   const selectRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -146,7 +139,7 @@ export function MissionsSection() {
 
   return (
     <section aria-labelledby="missions-title">
-      <SectionHeader id="missions-title" kicker="QUEST LOG" title="Projects" watermark="MISSIONS" />
+      <SectionHeader id="missions-title" kicker={t.sections.kicker} title={t.sections.title} watermark="MISSIONS" />
 
       <div className="grid gap-10 2xl:grid-cols-[1fr_30rem]">
         <ul className="flex min-w-0 flex-col gap-7">
@@ -256,7 +249,7 @@ export function MissionsSection() {
           })}
         </ul>
 
-        <aside aria-label="About Hans Strelow" className="hidden 2xl:block">
+        <aside aria-label={t.about.ariaLabel} className="hidden 2xl:block">
           <div className="sticky top-4">
             <AboutPanel />
           </div>

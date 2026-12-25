@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Anton, Inter } from 'next/font/google'
+import { LangProvider } from '@/lib/i18n'
 import './globals.css'
 
 const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--font-anton' })
@@ -10,7 +11,6 @@ export const metadata: Metadata = {
   title: 'Hans Strelow Cabello — Full Stack Developer',
   description:
     'Portfolio of Hans Strelow Cabello, Full Stack Developer working with React, React Native, TypeScript, Next.js, Python, Django, Node.js and AWS.',
-  generator: 'v0.app',
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
@@ -34,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${anton.variable} ${inter.variable} bg-background`}>
       <body className="font-sans antialiased">
-        {children}
+        <LangProvider>{children}</LangProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

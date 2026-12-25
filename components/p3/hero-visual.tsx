@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useCallback, useState, type PointerEvent } from 'react'
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { useLang } from '@/lib/i18n'
 
 // Drop your own PNG/GIF/WebP character art at this path to replace the hero image.
 const HERO_SRC = '/images/p3-hero.png'
@@ -21,8 +22,9 @@ const PARTICLES = [
 const ease = [0.2, 0.9, 0.2, 1] as const
 
 function SilhouetteFallback() {
+  const { t } = useLang()
   return (
-    <svg viewBox="0 0 300 400" className="size-full" role="img" aria-label="Geometric protagonist silhouette">
+    <svg viewBox="0 0 300 400" className="size-full" role="img" aria-label={t.hero.silhouette}>
       <rect width="300" height="400" fill="var(--card)" />
       <polygon points="0,400 0,250 300,120 300,400" fill="var(--secondary)" opacity="0.18" />
       <g fill="var(--background)" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="miter">
@@ -44,6 +46,7 @@ function SilhouetteFallback() {
 }
 
 export function HeroVisual() {
+  const { t } = useLang()
   const reduceMotion = useReducedMotion()
   const [failed, setFailed] = useState(false)
 
@@ -126,7 +129,7 @@ export function HeroVisual() {
               <Image
                 ref={imageRef}
                 src={HERO_SRC}
-                alt="Protagonist character art with headphones, lit in cyan"
+                alt={t.hero.artAlt}
                 fill
                 priority
                 sizes="(min-width: 1280px) 28rem, (min-width: 640px) 20rem, 16rem"
@@ -167,7 +170,7 @@ export function HeroVisual() {
         </div>
 
         <div className="absolute -bottom-4 left-2 -skew-x-12 bg-foreground px-4 py-1 text-background shadow-[4px_4px_0_var(--accent)]">
-          <span className="block skew-x-12 font-display text-lg tracking-wider">ARCANA · THE FOOL</span>
+          <span className="block skew-x-12 font-display text-lg tracking-wider">{t.hero.arcana}</span>
         </div>
       </motion.div>
     </motion.div>

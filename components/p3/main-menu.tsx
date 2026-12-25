@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { sections, type SectionId } from '@/lib/portfolio-data'
+import type { SectionId } from '@/lib/portfolio-data'
+import { useLang, useLocalizedSections } from '@/lib/i18n'
 
 const snap = { type: 'spring', stiffness: 700, damping: 42, mass: 0.6 } as const
 
@@ -31,17 +32,19 @@ function useRovingFocus(count: number, activeIndex: number) {
 }
 
 function DesktopMenu({ active, onSelect }: Props) {
+  const { t } = useLang()
+  const sections = useLocalizedSections()
   const [hovered, setHovered] = useState<SectionId | null>(null)
   const activeIndex = sections.findIndex((s) => s.id === active)
   const { refs, onKeyDown } = useRovingFocus(sections.length, activeIndex)
   const target = hovered ?? active
 
   return (
-    <nav aria-label="Main menu" className="fixed top-0 left-0 z-30 hidden h-dvh w-[26rem] flex-col justify-center pl-8 lg:flex">
+    <nav aria-label={t.nav.mainMenu} className="fixed top-0 left-0 z-30 hidden h-dvh w-[26rem] flex-col justify-center pl-8 lg:flex">
       <div className="-rotate-[9deg]">
         <p className="mb-4 ml-10 flex items-center gap-3 text-sm font-semibold tracking-[0.3em] text-primary">
           <span className="h-0.5 w-10 bg-primary" aria-hidden />
-          MAIN MENU
+          {t.nav.mainMenu}
         </p>
         <ul className="flex flex-col gap-1" onKeyDown={onKeyDown} onMouseLeave={() => setHovered(null)}>
           {sections.map((section, index) => {
@@ -99,15 +102,15 @@ function DesktopMenu({ active, onSelect }: Props) {
                       {section.sub}
                     </motion.span>
                   )}
-                  {isActive && <span className="sr-only">(current section)</span>}
+                  {isActive && <span className="sr-only">{t.nav.currentSection}</span>}
                 </button>
               </li>
             )
           })}
         </ul>
         <p className="mt-8 ml-12 text-sm tracking-widest text-muted-foreground">
-          <kbd className="font-sans font-semibold text-foreground">↑ ↓</kbd> NAVIGATE ·{' '}
-          <kbd className="font-sans font-semibold text-foreground">ENTER</kbd> SELECT
+          <kbd className="font-sans font-semibold text-foreground">↑ ↓</kbd> {t.nav.navigate} ·{' '}
+          <kbd className="font-sans font-semibold text-foreground">ENTER</kbd> {t.nav.select}
         </p>
       </div>
     </nav>
@@ -115,6 +118,8 @@ function DesktopMenu({ active, onSelect }: Props) {
 }
 
 function MobileMenu({ active, onSelect }: Props) {
+  const { t } = useLang()
+  const sections = useLocalizedSections()
   const [open, setOpen] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const activeIndex = sections.findIndex((s) => s.id === active)
@@ -143,12 +148,12 @@ function MobileMenu({ active, onSelect }: Props) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="mobile-menu"
-        aria-label={open ? 'Close menu' : 'Open menu'}
+        aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
         className="fixed top-3 left-3 z-50 flex -skew-x-12 items-center gap-2 bg-foreground px-3 py-2 text-background shadow-[4px_4px_0_var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:top-5 sm:left-5"
       >
         <span className="flex skew-x-12 items-center gap-2">
           {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
-          <span className="font-display text-lg leading-none tracking-wide">{open ? 'CLOSE' : current.label}</span>
+          <span className="font-display text-lg leading-none tracking-wide">{open ? t.nav.close : current.label}</span>
         </span>
       </button>
 
@@ -156,7 +161,7 @@ function MobileMenu({ active, onSelect }: Props) {
         {open && (
           <motion.nav
             id="mobile-menu"
-            aria-label="Main menu"
+            aria-label={t.nav.mainMenu}
             initial={{ opacity: 0, x: '-8%' }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: '-8%' }}
@@ -165,7 +170,7 @@ function MobileMenu({ active, onSelect }: Props) {
           >
             <p className="mb-4 flex items-center gap-3 text-sm font-semibold tracking-[0.3em] text-primary">
               <span className="h-0.5 w-10 bg-primary" aria-hidden />
-              MAIN MENU
+              {t.nav.mainMenu}
             </p>
             <ul className="flex flex-col gap-2" onKeyDown={onKeyDown}>
               {sections.map((section, index) => {

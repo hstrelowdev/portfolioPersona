@@ -16,6 +16,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { soundtrack, youtubeUrl } from '@/lib/soundtrack'
+import { useLang } from '@/lib/i18n'
 
 type View = 'full' | 'mini'
 
@@ -149,6 +150,7 @@ function IconButton({
 }
 
 export function SoundtrackPlayer() {
+  const { t: dict } = useLang()
   const playerRef = useRef<YTPlayer | null>(null)
   const creatingRef = useRef(false)
   const pendingRef = useRef<{ index: number; play: boolean } | null>(null)
@@ -386,27 +388,27 @@ export function SoundtrackPlayer() {
   }
 
   const status = ytFailed
-    ? 'YOUTUBE BLOCKED · OPEN ON YOUTUBE'
+    ? dict.player.statusBlocked
     : isMissing
-      ? 'UNAVAILABLE · OPEN ON YOUTUBE'
+      ? dict.player.statusUnavailable
       : isPlaying
-        ? 'NOW PLAYING'
+        ? dict.player.nowPlaying
         : blocked
-          ? 'TAP PLAY TO START'
-          : 'PAUSED · PRESS PLAY'
+          ? dict.player.tapPlay
+          : dict.player.paused
 
   const fullClass = view === 'full' ? 'flex' : 'hidden'
   const miniClass = view === 'mini' ? 'flex' : 'hidden'
 
   return (
-    <aside aria-label="Soundtrack player" className="fixed right-3 bottom-3 z-30 sm:right-5 sm:bottom-5">
+    <aside aria-label={dict.player.ariaLabel} className="fixed right-3 bottom-3 z-30 sm:right-5 sm:bottom-5">
       <button
         ref={miniRef}
         type="button"
         onClick={() => changeView('full')}
         aria-expanded={false}
-        aria-label={`Open soundtrack player. ${isPlaying ? 'Now playing' : 'Paused'}: ${track.title}`}
-        title="Soundtrack"
+        aria-label={`${isPlaying ? dict.player.openPlayerPlaying : dict.player.openPlayerPaused}: ${track.title}`}
+        title={dict.player.soundtrack}
         className={`${miniClass} size-12 -skew-x-12 items-center justify-center border-2 border-primary bg-card/85 shadow-[4px_4px_0_var(--accent)] backdrop-blur-md transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary`}
       >
         <span className="skew-x-12">
@@ -425,7 +427,7 @@ export function SoundtrackPlayer() {
               transition={{ duration: 0.22, ease: [0.2, 0.9, 0.2, 1] }}
               className="w-[92%] border-l-4 border-accent bg-card/90 p-2 backdrop-blur-md"
             >
-              <p className="skew-x-6 px-2 pb-2 text-xs font-bold tracking-[0.3em] text-primary">TRACKLIST</p>
+              <p className="skew-x-6 px-2 pb-2 text-xs font-bold tracking-[0.3em] text-primary">{dict.player.tracklist}</p>
               <ol className="flex skew-x-6 flex-col gap-1">
                 {soundtrack.map((t, i) => {
                   const current = i === index
@@ -446,7 +448,7 @@ export function SoundtrackPlayer() {
                             missing.includes(i) ? 'text-accent' : current ? 'text-primary-foreground' : 'text-muted-foreground'
                           }`}
                         >
-                          {missing.includes(i) ? 'NO VIDEO' : t.tag}
+                          {missing.includes(i) ? dict.player.noVideo : t.tag}
                         </span>
                       </button>
                     </li>
@@ -473,7 +475,7 @@ export function SoundtrackPlayer() {
               />
               {!playerReady && (
                 <span className="absolute bottom-2 left-3 bg-black/70 px-2 py-0.5 text-[10px] font-bold tracking-[0.25em] text-primary">
-                  OFFICIAL VIDEO · YOUTUBE
+                  {dict.player.officialVideo}
                 </span>
               )}
               <div id={YT_PLAYER_ELEMENT_ID} className="absolute inset-0 [&>iframe]:block" />
@@ -482,7 +484,7 @@ export function SoundtrackPlayer() {
             <div className="flex items-center justify-between gap-3">
               <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em] text-primary">
                 <span className="clip-triangle h-2.5 w-2 bg-accent" aria-hidden />
-                SOUNDTRACK
+                {dict.player.soundtrack}
               </p>
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm text-muted-foreground">
@@ -492,8 +494,8 @@ export function SoundtrackPlayer() {
                   href={youtubeUrl(track.videoId)}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={`Watch "${track.title}" on YouTube`}
-                  title="Watch on YouTube"
+                  aria-label={`${dict.player.watchOnYt}: ${track.title}`}
+                  title={dict.player.watchOnYt}
                   className="grid size-6 place-items-center text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <ExternalLink className="size-3.5" aria-hidden />
@@ -501,7 +503,7 @@ export function SoundtrackPlayer() {
                 <button
                   type="button"
                   onClick={() => changeView('mini')}
-                  aria-label="Minimize soundtrack player"
+                  aria-label={dict.player.minimize}
                   className="grid size-6 place-items-center text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <Minus className="size-4" aria-hidden />
@@ -526,11 +528,11 @@ export function SoundtrackPlayer() {
             <div
               role="slider"
               tabIndex={0}
-              aria-label="Seek"
+              aria-label={dict.player.seek}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(progress * 100)}
-              title="Seek"
+              title={dict.player.seek}
               onClick={handleSeek}
               onKeyDown={(e) => {
                 const player = playerRef.current
@@ -550,17 +552,17 @@ export function SoundtrackPlayer() {
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-0.5">
-                <IconButton label="Shuffle" onClick={() => setShuffle((s) => !s)} active={shuffle} pressed={shuffle}>
+                <IconButton label={dict.player.shuffle} onClick={() => setShuffle((s) => !s)} active={shuffle} pressed={shuffle}>
                   <Shuffle className="size-4" aria-hidden />
                 </IconButton>
-                <IconButton label="Previous track" onClick={handlePrev}>
+                <IconButton label={dict.player.previous} onClick={handlePrev}>
                   <SkipBack className="size-4" aria-hidden />
                 </IconButton>
                 <button
                   ref={playRef}
                   type="button"
                   onClick={togglePlay}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  aria-label={isPlaying ? dict.player.pause : dict.player.play}
                   className={`mx-1 grid h-9 w-12 -skew-x-12 place-items-center bg-foreground text-background transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                     !isPlaying && !isMissing && !ytFailed ? 'shadow-[3px_3px_0_var(--accent)]' : ''
                   }`}
@@ -573,11 +575,11 @@ export function SoundtrackPlayer() {
                     )}
                   </span>
                 </button>
-                <IconButton label="Next track" onClick={() => goTo(pickNext(1), isPlaying)}>
+                <IconButton label={dict.player.next} onClick={() => goTo(pickNext(1), isPlaying)}>
                   <SkipForward className="size-4" aria-hidden />
                 </IconButton>
                 <IconButton
-                  label={listOpen ? 'Hide tracklist' : 'Show tracklist'}
+                  label={listOpen ? dict.player.hideList : dict.player.showList}
                   onClick={() => setListOpen((o) => !o)}
                   active={listOpen}
                   pressed={listOpen}
@@ -587,7 +589,7 @@ export function SoundtrackPlayer() {
               </div>
 
               <div className="flex items-center gap-1">
-                <IconButton label={muted ? 'Unmute' : 'Mute'} onClick={() => setMuted((m) => !m)} pressed={muted}>
+                <IconButton label={muted ? dict.player.unmute : dict.player.mute} onClick={() => setMuted((m) => !m)} pressed={muted}>
                   {muted || volume === 0 ? (
                     <VolumeX className="size-4" aria-hidden />
                   ) : (
@@ -605,7 +607,7 @@ export function SoundtrackPlayer() {
                     setVolume(next)
                     setMuted(next === 0)
                   }}
-                  aria-label="Volume"
+                  aria-label={dict.player.volume}
                   className="h-1 w-16 cursor-pointer accent-primary"
                 />
               </div>

@@ -2,13 +2,16 @@
 
 import { motion } from 'framer-motion'
 import { ChevronDown, ChevronRight, Download } from 'lucide-react'
-import { profile, type SectionId } from '@/lib/portfolio-data'
+import type { SectionId } from '@/lib/portfolio-data'
+import { useLang, useLocalizedProfile } from '@/lib/i18n'
 import { HeroVisual } from '../hero-visual'
 
 const MAX_YEARS = 7
 const ease = [0.2, 0.9, 0.2, 1] as const
 
 export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => void }) {
+  const { t } = useLang()
+  const profile = useLocalizedProfile()
   const scrollToParameters = () => {
     document.getElementById('parameters')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -18,7 +21,7 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
       <div className="relative z-10 min-w-0">
         <p className="flex items-center gap-3 text-sm font-bold tracking-[0.3em] text-primary">
           <span className="clip-triangle h-4 w-3.5 bg-accent" aria-hidden />
-          PROFILE · LV 06
+          {t.profile.kicker} · LV 06
         </p>
 
         <h1
@@ -60,7 +63,7 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
             className="group inline-flex -skew-x-12 items-center bg-accent px-6 py-3 text-accent-foreground shadow-[5px_5px_0_var(--foreground)] transition-transform hover:translate-x-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary motion-reduce:transition-none"
           >
             <span className="flex skew-x-12 items-center gap-2 font-display text-xl tracking-wide">
-              VIEW PROJECTS
+              {t.profile.viewProjects}
               <ChevronRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
             </span>
           </button>
@@ -70,7 +73,7 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
             className="group inline-flex -skew-x-12 items-center border-2 border-primary px-6 py-3 text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
             <span className="flex skew-x-12 items-center gap-2 font-display text-xl tracking-wide">
-              DOWNLOAD CV
+              {t.profile.downloadCv}
               <Download className="size-5" aria-hidden />
             </span>
           </a>
@@ -82,7 +85,7 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
           className="mt-6 flex items-center gap-2 text-sm font-bold tracking-[0.3em] text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden />
-          SCROLL · PARAMETERS
+          {t.profile.scrollParameters}
         </button>
 
         <motion.div
@@ -94,8 +97,8 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
           className="mt-14 max-w-xl scroll-mt-28 border-l-4 border-primary bg-muted/80 p-5 backdrop-blur-sm"
         >
           <h2 className="mb-4 flex items-center justify-between font-display text-xl tracking-wider">
-            PARAMETERS
-            <span className="font-sans text-sm font-semibold tracking-widest text-primary">YEARS</span>
+            {t.profile.parameters}
+            <span className="font-sans text-sm font-semibold tracking-widest text-primary">{t.profile.years}</span>
           </h2>
           <ul className="flex flex-col gap-3">
             {profile.parameters.map((p, i) => (
@@ -104,11 +107,11 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
                 <span
                   className="relative h-3 -skew-x-[30deg] bg-foreground/10"
                   role="meter"
-                  aria-label={`${p.label} experience`}
+                  aria-label={`${p.label} ${t.profile.experienceSuffix}`}
                   aria-valuemin={0}
                   aria-valuemax={MAX_YEARS}
                   aria-valuenow={p.years}
-                  aria-valuetext={`${p.years} years`}
+                  aria-valuetext={`${p.years} ${t.profile.yearsWord}`}
                 >
                   <motion.span
                     initial={{ scaleX: 0 }}
@@ -120,7 +123,7 @@ export function ProfileSection({ onNavigate }: { onNavigate: (id: SectionId) => 
                 </span>
                 <span className="text-right font-display text-xl text-foreground" aria-hidden>
                   {p.years}
-                  <span className="ml-1 text-sm text-muted-foreground">YRS</span>
+                  <span className="ml-1 text-sm text-muted-foreground">{t.profile.yrs}</span>
                 </span>
               </li>
             ))}

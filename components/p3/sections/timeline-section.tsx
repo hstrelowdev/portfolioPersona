@@ -2,13 +2,15 @@
 
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import { experience } from '@/lib/portfolio-data'
+import { useLang, useLocalizedExperience } from '@/lib/i18n'
 import { SectionHeader, TechTag } from '../ui-bits'
 
 export function TimelineSection() {
+  const { t } = useLang()
+  const experience = useLocalizedExperience()
   return (
     <section aria-labelledby="timeline-title">
-      <SectionHeader id="timeline-title" kicker="CHRONOLOGY" title="Experience" watermark="TIMELINE" />
+      <SectionHeader id="timeline-title" kicker={t.timeline.kicker} title={t.timeline.title} watermark="TIMELINE" />
 
       <ol className="relative ml-3 border-l-4 border-primary/40 sm:ml-6">
         {experience.map((job, i) => (
@@ -32,12 +34,12 @@ export function TimelineSection() {
               <p className="inline-flex -skew-x-12 bg-foreground px-3 py-1 text-background">
                 <span className="skew-x-12 font-display text-xl tracking-wider tabular-nums">
                   <time>{job.start}</time> <span aria-label="to">—</span>{' '}
-                  {job.current ? 'PRESENT' : <time>{job.end}</time>}
+                  {job.current ? t.timeline.present : <time>{job.end}</time>}
                 </span>
               </p>
               {job.current && (
                 <span className="-skew-x-12 bg-accent px-2.5 py-0.5 text-xs font-bold tracking-wider text-accent-foreground">
-                  <span className="inline-block skew-x-12">CURRENT</span>
+                  <span className="inline-block skew-x-12">{t.timeline.current}</span>
                 </span>
               )}
             </div>
@@ -45,7 +47,7 @@ export function TimelineSection() {
             <h3 className="mt-3 font-display text-4xl leading-none uppercase sm:text-5xl">{job.company}</h3>
             <p className="mt-1 text-lg font-semibold text-primary">{job.role}</p>
 
-            <ul className="mt-4 flex max-w-2xl flex-col gap-2" aria-label={`Achievements at ${job.company}`}>
+            <ul className="mt-4 flex max-w-2xl flex-col gap-2" aria-label={`${t.timeline.achievementsAt} ${job.company}`}>
               {job.achievements.map((a) => (
                 <li key={a} className="flex gap-3 leading-relaxed text-foreground/90">
                   <span className="clip-triangle mt-2 h-3 w-2.5 shrink-0 bg-accent" aria-hidden />

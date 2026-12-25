@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import type { SectionId } from '@/lib/portfolio-data'
+import { useLang } from '@/lib/i18n'
 import { Backdrop } from './backdrop'
 import { StatusHud } from './status-hud'
 import { MainMenu } from './main-menu'
@@ -15,6 +16,7 @@ import { TimelineSection } from './sections/timeline-section'
 import { LinkSection } from './sections/link-section'
 
 export function PortfolioShell() {
+  const { t } = useLang()
   const [active, setActive] = useState<SectionId>('home')
   const [wipeKey, setWipeKey] = useState(0)
   const mainRef = useRef<HTMLElement>(null)
@@ -38,7 +40,7 @@ export function PortfolioShell() {
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-1/2 focus:z-[60] focus:-translate-x-1/2 focus:bg-foreground focus:px-4 focus:py-2 focus:font-display focus:tracking-wide focus:text-background"
         >
-          SKIP TO CONTENT
+          {t.skipToContent}
         </a>
 
         <Backdrop />

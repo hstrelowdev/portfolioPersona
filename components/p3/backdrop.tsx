@@ -1,4 +1,7 @@
+'use client'
+
 import type { CSSProperties } from 'react'
+import { useLang } from '@/lib/i18n'
 
 const bubbles = Array.from({ length: 22 }, (_, i) => ({
   left: (i * 37 + 11) % 100,
@@ -8,9 +11,9 @@ const bubbles = Array.from({ length: 22 }, (_, i) => ({
   drift: ((i % 5) - 2) * 18,
 }))
 
-const watermarkLine = 'FULL STACK · DARK HOUR · HANS STRELOW CABELLO · '
-
 export function Backdrop() {
+  const { t } = useLang()
+  const watermarkLine = `FULL STACK · ${t.hud.periods[0]} · HANS STRELOW CABELLO · `
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
       <div className="p3-depth absolute inset-0" />
