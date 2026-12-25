@@ -1,0 +1,8 @@
+# Netlify build for this static-export Next.js portfolio.
+# Deploys the out/ folder as plain static files — no server compute.
+[build]
+  command = "corepack enable && corepack prepare pnpm@12.3.4 --activate && pnpm install --frozen-lockfile && pnpm build"
+  publish = "out"
+
+[build.environment]
+  NODE_VERSION = "22"
