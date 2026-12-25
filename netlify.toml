@@ -6,3 +6,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Static-only site: skip the Next.js runtime/plugin so Netlify just
+  # serves the out/ export as plain files (no server compute credits).
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
