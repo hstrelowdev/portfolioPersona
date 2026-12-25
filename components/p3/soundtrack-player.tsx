@@ -401,7 +401,7 @@ export function SoundtrackPlayer() {
   const miniClass = view === 'mini' ? 'flex' : 'hidden'
 
   return (
-    <aside aria-label={dict.player.ariaLabel} className="fixed right-3 bottom-3 z-30 sm:right-5 sm:bottom-5">
+    <aside aria-label={dict.player.ariaLabel} className="fixed right-3 bottom-[4.5rem] z-30 sm:right-5 sm:bottom-[4.5rem]">
       <button
         ref={miniRef}
         type="button"
